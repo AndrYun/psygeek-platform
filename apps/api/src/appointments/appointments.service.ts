@@ -158,4 +158,91 @@ export class AppointmentsService {
       },
     });
   }
+
+  async cancel(user: JwtPayload, appointmentId: string) {
+    if (user.role !== 'PSYCHOLOGIST' && user.role !== 'CLIENT') {
+      throw new ForbiddenException('This account cannot cancel appointments');
+    }
+
+    const ownershipFilter =
+      user.role === 'PSYCHOLOGIST'
+        ? { psychologistId: user.sub }
+        : { clientId: user.sub };
+
+    const appointment = await this.prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        ...ownershipFilter,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!appointment) {
+      throw new NotFoundException('Appointment not found');
+    }
+
+    if (appointment.status !== 'SCHEDULED') {
+      throw new ConflictException(
+        'Only scheduled appointments can be cancelled',
+      );
+    }
+
+    const updateResult = await this.prisma.appointment.updateMany({
+      where: {
+        id: appointmentId,
+        status: 'SCHEDULED',
+        ...ownershipFilter,
+      },
+      data: {
+        status: 'CANCELLED',
+      },
+    });
+
+    if (updateResult.count !== 1) {
+      throw new ConflictException(
+        'Appointment was changed or cancelled by another request',
+      );
+    }
+
+    return this.prisma.appointment.findUniqueOrThrow({
+      where: { id: appointmentId },
+      select: {
+        id: true,
+        startsAt: true,
+        endsAt: true,
+        status: true,
+        relation: {
+          select: {
+            psychologist: {
+              select: {
+                id: true,
+                email: true,
+                profile: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
+            },
+            client: {
+              select: {
+                id: true,
+                email: true,
+                profile: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
 }

@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
@@ -18,5 +27,13 @@ export class AppointmentsController {
   @Get()
   list(@CurrentUser() user: JwtPayload) {
     return this.appointmentsService.listForUser(user);
+  }
+
+  @Patch(':id/cancel')
+  cancel(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.appointmentsService.cancel(user, id);
   }
 }

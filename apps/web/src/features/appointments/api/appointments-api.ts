@@ -42,3 +42,10 @@ export function createAppointment(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export function cancelAppointment(id: string) {
+  return apiFetch<Appointment>(`/appointments/${id}/cancel`, {
+    method: 'PATCH',
+    auth: true,
+  });
+}

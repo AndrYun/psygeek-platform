@@ -32,6 +32,7 @@ model User {
   sentInvites              ClientInvite[]            @relation("PsychologistInvites")
   psychologistAppointments Appointment[]             @relation("PsychologistAppointments")
   clientAppointments       Appointment[]             @relation("ClientAppointments")
+  sentMessages             Message[]                 @relation("MessageSender")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -71,6 +72,7 @@ model TherapistClientRelation {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   appointments   Appointment[]
+  conversation   Conversation?
 
   psychologist User @relation("PsychologistRelations", fields: [psychologistId], references: [id], onDelete: Cascade)
   client       User @relation("ClientRelations", fields: [clientId], references: [id], onDelete: Cascade)
@@ -122,4 +124,32 @@ model Appointment {
   @@index([psychologistId, startsAt])
   @@index([clientId, startsAt])
   @@map("appointments")
+}
+
+model Conversation {
+  id         String   @id @default(uuid()) @db.Uuid
+  relationId String   @unique @db.Uuid
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  relation TherapistClientRelation @relation(fields: [relationId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @db.Uuid
+  senderId       String    @db.Uuid
+  content        String    @db.Text
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("messages")
 }

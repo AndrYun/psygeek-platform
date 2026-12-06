@@ -5,6 +5,7 @@ import { useDashboardUser } from '@/features/dashboard/model/dashboard-user-cont
 import {
   createAppointment,
   getAppointments,
+  cancelAppointment,
   type Appointment,
 } from '@/features/appointments/api/appointments-api';
 import {
@@ -38,6 +39,7 @@ export default function CalendarPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,6 +117,28 @@ export default function CalendarPage() {
       );
     } finally {
       setIsCreating(false);
+    }
+  }
+
+  async function handleCancel(id: string) {
+    const confirmed = window.confirm('Отменить эту встречу?');
+
+    if (!confirmed) return;
+
+    setError('');
+    setNotice('');
+    setCancellingId(id);
+
+    try {
+      await cancelAppointment(id);
+      setAppointments(await getAppointments());
+      setNotice('Встреча отменена.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Не удалось отменить встречу'
+      );
+    } finally {
+      setCancellingId(null);
     }
   }
 
@@ -231,6 +255,18 @@ export default function CalendarPage() {
                   <p className="mt-1 text-xs text-slate-500">
                     Статус: {appointment.status}
                   </p>
+                  {appointment.status === 'SCHEDULED' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCancel(appointment.id)}
+                      disabled={cancellingId === appointment.id}
+                      className="mt-3 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 disabled:opacity-50"
+                    >
+                      {cancellingId === appointment.id
+                        ? 'Отменяем…'
+                        : 'Отменить встречу'}
+                    </button>
+                  )}
                 </li>
               );
             })}
